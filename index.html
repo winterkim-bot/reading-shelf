@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>조사 서재</title>
+<meta name="claude:search" content="개인 조사 문서를 모아 읽는 단순한 읽기 페이지. 목록에서 문서를 골라 본문을 읽고, 글을 드래그해 형광펜으로 칠하거나 메모를 남긴다. 흰 바탕, 가는 선, 큰 제목의 미니멀한 화면.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* VOICE: 조용하고 단정한 기업 소개 페이지처럼
+   IDEA: 목차가 잘 정리된 보고서 묶음
+   PICTURE: 큰 제목과 가는 가로선이 만드는 여백 자체
+   COLOUR and TYPE: 흰 바탕·검정 글자·회색 보조, 색은 형광펜에만 / Pretendard 300·500
+   LAYOUT: 위 가로 메뉴, 큰 제목, 선으로 나뉜 목록(왼쪽 분류·날짜, 오른쪽 제목) */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#1e1e1e,#ececec);--mute:light-dark(#7d7d7d,#9a9a9a);--line:light-dark(#1e1e1e,#d8d8d8);--thin:light-dark(#e6e6e6,#2a2a2a);--soft:light-dark(#f6f6f6,#1a1a1a);
+--hy:light-dark(#fff27a,#5e5410);--hg:light-dark(#c8f1cb,#1d4f26);--hp:light-dark(#ffd0e1,#5c1f38);--hb:light-dark(#cfe3ff,#1b3a63)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 16px/1.6 Pretendard,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+a{color:inherit}
+.hide{display:none!important}
+.in{max-width:1240px;margin:0 auto;padding:0 max(4vw,20px)}
+/* 위 메뉴 */
+nav.top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--thin)}
+nav.top .in{display:flex;align-items:center;gap:28px;height:72px}
+.brand{font-weight:600;font-size:19px;letter-spacing:-.3px;text-decoration:none;white-space:nowrap}
+.menu{display:flex;gap:28px;margin-left:auto;align-items:center;font-size:15px}
+.menu a{text-decoration:none;color:var(--ink)}.menu a:hover{text-decoration:underline;text-underline-offset:4px}
+.ob{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--line);background:var(--bg);text-decoration:none;font-size:15px;white-space:nowrap}
+.ob:hover{background:var(--ink);color:var(--bg)}
+.note{font-size:13px;color:var(--mute)}
+/* 목록 */
+.hero{padding:clamp(56px,9vw,110px) 0 clamp(36px,5vw,56px)}
+.hero h1{font-weight:500;font-size:clamp(34px,5vw,56px);line-height:1.1;letter-spacing:-1px;margin:0 0 18px}
+.hero p{font-size:clamp(16px,1.6vw,20px);color:var(--mute);margin:0;max-width:60ch}
+.search{display:flex;gap:16px;align-items:center;margin-top:36px;flex-wrap:wrap}
+.search input{flex:1 1 320px;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 0;font-size:17px;outline:none;min-height:44px}
+.rule{border:0;border-top:1px solid var(--line);margin:0}
+.sec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:32px;padding:40px 0 12px}
+.sec h2{font-weight:500;font-size:clamp(24px,3vw,34px);letter-spacing:-.5px;margin:0;line-height:1.2}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:32px;padding:28px 0;border-top:1px solid var(--thin);text-decoration:none}
+.row:first-child{border-top:0}
+.row .l{font-size:14px;color:var(--mute);line-height:1.7}
+.row strong{display:block;font-weight:500;font-size:clamp(19px,2vw,23px);line-height:1.4;letter-spacing:-.3px}
+.row small{display:block;margin-top:6px;font-size:14px;color:var(--mute)}
+.row{position:relative}.row .x{position:absolute;right:0;top:24px;border:0;background:none;color:var(--mute);font-size:13px;padding:6px 0 6px 10px;min-height:36px;opacity:0;text-decoration:underline}
+.row:hover .x,.row .x:focus-visible{opacity:1}@media(hover:none){.row .x{opacity:1}}
+.row>div:last-of-type{padding-right:64px}
+.undo{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:25;background:#1e1e1e;color:#fff;padding:10px 14px;display:flex;gap:14px;align-items:center;font-size:14px}.undo button{border:0;background:none;color:#fff;text-decoration:underline;min-height:36px}
+.row:hover strong{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+.empty{color:var(--mute)}
+footer{padding:64px 0 80px;color:var(--mute);font-size:13px}
+/* 읽기 */
+.prog{position:absolute;left:0;bottom:-1px;height:1px;background:var(--ink);width:0}
+.tools{display:flex;gap:8px;margin-left:auto}
+.ib{min-height:40px;min-width:40px;padding:0 12px;border:1px solid var(--thin);background:var(--bg);font-size:14px;white-space:nowrap}
+.ib:hover{border-color:var(--line)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:56px}
+#art{font-size:var(--fs,17px);line-height:1.85;font-weight:400;max-width:740px;padding:56px 0 140px;word-break:keep-all;overflow-wrap:anywhere}
+#art h1{font-weight:500;font-size:clamp(28px,3.6vw,40px);line-height:1.25;letter-spacing:-.6px;margin:0 0 32px}
+#art h2{font-weight:500;font-size:1.5em;line-height:1.35;letter-spacing:-.3px;margin:2.4em 0 .7em;padding-top:1.1em;border-top:1px solid var(--line)}
+#art h3{font-weight:600;font-size:1.12em;margin:1.9em 0 .5em}
+#art strong{font-weight:600}
+#art table{border-collapse:collapse;font-size:14px;line-height:1.6;width:100%}
+#art th,#art td{border-bottom:1px solid var(--thin);padding:9px 10px;vertical-align:top;text-align:left}
+#art th{font-weight:600;border-bottom:1px solid var(--line)}
+#art td:first-child,#art th:first-child{min-width:4.8em}
+#art .scroll{overflow-x:auto;margin:1.2em 0}
+#art blockquote{margin:1.2em 0;padding:.1em 0 .1em 1.2em;border-left:1px solid var(--line);color:var(--mute)}
+#art code{font-size:.86em;background:var(--soft);padding:1px 5px;overflow-wrap:anywhere}
+#art pre{overflow-x:auto;background:var(--soft);padding:14px}
+#art a{text-underline-offset:3px;text-decoration-thickness:1px;color:var(--ink);opacity:.75}
+#art a.ref{text-decoration:none;color:var(--mute);opacity:1;font-size:.82em}#art a.ref:hover{color:var(--ink);text-decoration:underline}
+#art hr{border:0;border-top:1px solid var(--thin);margin:2em 0}
+/* 메모 밑에 붙는 답변 */
+.reply{margin:1em 0 1.8em;border:1px solid var(--line);background:var(--soft);font-size:.92em;line-height:1.75;user-select:text}
+.reply>summary{list-style:none;cursor:pointer;padding:12px 16px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.reply>summary::-webkit-details-marker{display:none}
+.reply>summary b{font-weight:600}
+.reply>summary .who{font-size:12px;color:var(--mute)}
+.reply>summary .tg{margin-left:auto;font-size:12px;color:var(--mute);text-decoration:underline}
+.reply[open]>summary .tg::after{content:'접기'}.reply:not([open])>summary .tg::after{content:'펼치기'}
+.reply .mymemo{padding:0 16px 12px;color:var(--mute);white-space:pre-wrap;border-bottom:1px solid var(--thin)}
+.reply .mymemo::before{content:'내 메모 — ';color:var(--ink)}
+.reply .body{padding:6px 16px 14px}
+.reply .body>:first-child{margin-top:.4em}
+.hl i{display:block;font-style:normal;font-size:12px;color:var(--ink);margin-top:4px}
+mark{color:inherit;cursor:pointer;background:var(--hy)}
+mark.g{background:var(--hg)}mark.p{background:var(--hp)}mark.b{background:var(--hb)}
+mark.memo{text-decoration:underline dotted;text-underline-offset:4px}
+mark.flash{outline:1px solid var(--ink)}
+aside{position:sticky;top:96px;align-self:start;max-height:calc(100vh - 110px);overflow:auto;padding:56px 0 24px;font-size:14px}
+aside h3{font-size:12px;color:var(--mute);margin:0 0 12px;font-weight:500;letter-spacing:.2px}
+aside h3+*{margin-bottom:32px}
+aside a.h{display:block;padding:5px 0;text-decoration:none;color:var(--mute);line-height:1.45}
+aside a.h:hover{color:var(--ink)}
+.hl{display:block;width:100%;text-align:left;border:0;border-left:3px solid var(--hy);background:none;padding:2px 0 2px 12px;margin:0 0 14px;line-height:1.5;font-size:14px}
+.hl.g{border-color:var(--hg)}.hl.p{border-color:var(--hp)}.hl.b{border-color:var(--hb)}
+.hl q{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;quotes:none}
+.hl span{display:block;margin-top:4px;color:var(--mute);white-space:pre-wrap}
+.hl em{display:block;color:#b3261e;font-style:normal;font-size:12px}
+.notes{max-width:840px;padding:0 0 100px}
+.notes h2{font-weight:500;font-size:20px;margin:40px 0 16px;padding-top:24px;border-top:1px solid var(--line)}
+.io{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:28px 0 8px}
+/* 떠 있는 도구, 창 */
+.tool{position:fixed;z-index:20;display:flex;gap:2px;align-items:center;background:#1e1e1e;color:#fff;padding:5px}
+.tool button{border:0;background:none;color:#fff;min-height:36px;min-width:36px;padding:0 10px;font-size:14px}
+.tool button:hover{background:#3a3a3a}
+.sw{width:16px;height:16px;border-radius:50%;display:inline-block;vertical-align:middle}
+.ov{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.3);display:grid;place-items:center;padding:16px}
+.dlg{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:24px;width:min(540px,100%)}
+.dlg q{display:block;color:var(--mute);max-height:6.5em;overflow:auto;margin-bottom:14px;quotes:none;font-size:15px}
+.dlg strong{font-weight:500}
+.dlg textarea{width:100%;min-height:150px;font-size:16px;line-height:1.6;padding:12px;border:1px solid var(--thin);background:var(--bg);outline:none}
+.dlg textarea:focus{border-color:var(--line)}
+#ioX{font:13px/1.5 ui-monospace,monospace;min-height:220px;margin-top:12px}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap;align-items:center}
+.acts .pri{background:var(--ink);color:var(--bg)}
+.acts .del{margin-right:auto;border:0;padding:0;color:var(--mute);text-decoration:underline}
+.cols{justify-content:flex-start}.cols button{width:40px;height:40px;border:1px solid var(--thin);background:none}.cols button.on{border-color:var(--line)}
+/* 잠금 */
+.lock{min-height:100vh;display:grid;place-items:center;padding:24px}
+.lock form{width:min(420px,100%)}
+.lock h1{font-weight:500;font-size:40px;letter-spacing:-.8px;margin:0 0 8px}
+.lock input{width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 0;font-size:17px;outline:none;margin:28px 0 18px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media(max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}aside{position:fixed;top:0;right:0;bottom:0;width:min(340px,88vw);max-height:none;background:var(--bg);z-index:15;padding:28px 24px;border-left:1px solid var(--line);transform:translateX(105%);transition:transform .2s}aside.open{transform:none}#art{padding-top:36px}}
+#sideX{display:block;margin:0 0 20px auto}
+@media(min-width:1001px){#sideBtn,#sideX,#sideBg{display:none}}
+#sideBg{position:fixed;inset:0;z-index:14;background:rgba(0,0,0,.25)}
+@media(max-width:700px){.sec,.row{grid-template-columns:minmax(0,1fr);gap:6px}.menu .opt{display:none}nav.top .in{gap:12px}.tools .ib.fs{display:none}}
+@media(prefers-reduced-motion:reduce){aside{transition:none}}
+</style>
+</head>
+<body>
+<div id="lockv" class="lock hide"><form id="lockF"><h1>조사 서재</h1><p class="note">비밀번호를 넣으면 이 기기에서는 다음부터 묻지 않습니다.</p>
+  <input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호"><button class="ob" type="submit">열기 →</button> <span class="note" id="lockM"></span></form></div>
+
+<div id="app" class="hide">
+<nav class="top"><div class="in"><a class="brand" href="#">조사 서재</a>
+  <div class="menu"><a href="#" class="opt">문서</a><a href="#notes">내 메모</a></div>
+  <span id="rtools" class="tools hide"><button class="ib fs" id="fsM" aria-label="글자 작게">가−</button><button class="ib fs" id="fsP" aria-label="글자 크게">가+</button><button class="ib" id="sideBtn">목차·메모</button></span>
+  <div class="prog" id="prog"></div></div></nav>
+
+<main id="lib" class="in">
+  <section class="hero"><h1>조사 서재</h1><p>그동안 모은 조사 문서입니다. 제목을 눌러 읽고, 글을 드래그해 칠하거나 메모를 남기세요.</p>
+    <div class="search"><input id="q" type="search" placeholder="제목·소제목으로 찾기" aria-label="문서 찾기"><span class="note" id="st"></span></div></section>
+  <hr class="rule">
+  <div class="sec"><h2 id="cnt">문서</h2><p class="note" style="margin:0">최근 고친 순 <span id="hid"></span></p></div>
+  <div id="rows"></div>
+  <footer>메모·형광펜과 ‘지우기’는 이 브라우저에 저장됩니다. 지운 문서는 목록에서만 빠지고 ‘지운 문서 보기’에서 되살릴 수 있습니다. 다른 기기로 옮기려면 ‘내 메모’에서 내보내기 → 가져오기.</footer>
+</main>
+
+<div id="reader" class="in hide"><div class="wrap"><article id="art"></article>
+  <aside id="side"><button class="ib" id="sideX" aria-label="목차·메모 닫기">닫기 ✕</button><h3>이 문서의 표시·메모</h3><div id="mine"></div><h3>목차</h3><nav id="toc"></nav></aside></div></div>
+
+<main id="notes" class="in hide"><div class="notes"><section class="hero" style="padding-bottom:0"><h1>내 메모</h1><p>모든 문서에 남긴 형광펜과 메모. 누르면 그 자리로 갑니다.</p>
+  <div class="io"><button class="ob" id="exBtn">메모 내보내기</button><button class="ob" id="imBtn">메모 가져오기</button></div><p class="note">다른 기기로 옮길 때: 여기서 내보내기로 글을 복사 → 저 기기의 가져오기에 붙여 넣기</p></section>
+  <div id="allNotes"></div></div></main>
+</div>
+
+<div class="hide" id="sideBg"></div>
+<div class="undo hide" id="undo"><span id="undoT"></span><button id="undoB">되돌리기</button></div>
+<div class="tool hide" id="tool" role="toolbar" aria-label="표시 도구">
+  <button data-c="y" aria-label="노랑"><span class="sw" style="background:#fff27a"></span></button>
+  <button data-c="g" aria-label="초록"><span class="sw" style="background:#c8f1cb"></span></button>
+  <button data-c="p" aria-label="분홍"><span class="sw" style="background:#ffd0e1"></span></button>
+  <button data-c="b" aria-label="파랑"><span class="sw" style="background:#cfe3ff"></span></button>
+  <button data-c="memo">메모</button>
+</div>
+<div class="ov hide" id="ov"><div class="dlg" role="dialog" aria-modal="true" aria-label="메모">
+  <q id="dq"></q><textarea id="dt" placeholder="메모를 적으세요"></textarea>
+  <div class="acts cols" id="dcols"></div>
+  <div class="acts"><button class="del" id="dDel">표시 지우기</button><button class="ib" id="dNo">닫기</button><button class="ib pri" id="dOk">저장</button></div>
+</div></div>
+<div class="ov hide" id="io"><div class="dlg" role="dialog" aria-modal="true" aria-label="메모 옮기기"><strong id="ioT"></strong><textarea id="ioX" spellcheck="false"></textarea><div class="acts"><span class="note" id="ioM" style="margin-right:auto"></span><button class="ib" id="ioNo">닫기</button><button class="ib pri" id="ioOk"></button></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let docs=[],replies=[],cur=null,md={},pendingFocus=null;
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- 잠금: 내용은 비밀번호로 암호화돼 올라가 있음 ---------- */
+const b64=s=>Uint8Array.from(atob(s.trim()),c=>c.charCodeAt(0));
+const ub64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+let LOCK=null,KEY=null;
+async function dec(t){const u=b64(t);return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},KEY,u.slice(12)))}
+async function getText(plain,enc){const r=await fetch(LOCK?enc:plain,{cache:'no-cache'});if(!r.ok)throw new Error('fetch');const t=await r.text();return LOCK?dec(t):t}
+async function tryKey(raw){KEY=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);const m=JSON.parse(await getText('manifest.json','m.bin'));return m}
+const BUILD='20261211140859';
+async function start(){
+  /* 브라우저가 예전 판을 기억하고 있으면 새 판 주소로 다시 연다 */
+  try{const v=(await (await fetch('v.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
+    if(v&&BUILD!=='__'+'BUILD__'&&v!==BUILD&&new URLSearchParams(location.search).get('v')!==v){location.replace(location.pathname+'?v='+v+location.hash);return}}catch(e){}
+  try{const r=await fetch('lock.json',{cache:'no-cache'});if(r.ok)LOCK=await r.json()}catch(e){}
+  if(!LOCK){return boot(JSON.parse(await getText('manifest.json')))}
+  const saved=ls.get('rs-key',null);
+  if(saved){try{return boot(await tryKey(b64(saved)))}catch(e){ls.set('rs-key',null)}}
+  $('#lockv').classList.remove('hide');$('#pw').focus();
+}
+$('#lockF').addEventListener('submit',async e=>{e.preventDefault();$('#lockM').textContent='여는 중…';
+  try{const base=await crypto.subtle.importKey('raw',new TextEncoder().encode($('#pw').value),'PBKDF2',false,['deriveBits']);
+    const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:b64(LOCK.salt),iterations:LOCK.iter,hash:'SHA-256'},base,256);
+    const m=await tryKey(bits);ls.set('rs-key',ub64(bits));$('#lockv').classList.add('hide');boot(m)}
+  catch(err){$('#lockM').textContent='비밀번호가 맞지 않습니다'}});
+
+/* ---------- 저장(이 브라우저) ---------- */
+const store={items:new Map(ls.get('rs-hl-v1',[]).map(h=>[h.id,h])),
+  save(){ls.set('rs-hl-v1',[...this.items.values()].map(({_lost,_pos,...h})=>h))},
+  async put(h){h.updated=Date.now();this.items.set(h.id,h);this.save();changed()},
+  async del(id){this.items.delete(id);this.save();changed()},
+  forDoc(d){return [...this.items.values()].filter(h=>h.doc===d)}};
+
+/* ---------- 목록 ---------- */
+function renderLib(){
+  const q=$('#q').value.trim().toLowerCase();
+  const hidden=ls.get('rs-hidden',[]),showH=$('#lib').dataset.showHidden==='1';
+  const list=docs.filter(d=>(showH?hidden.includes(d.id):!hidden.includes(d.id))&&(!q||(d.title+' '+d.heads.join(' ')).toLowerCase().includes(q)));
+  const nh=docs.filter(d=>hidden.includes(d.id)).length;
+  $('#hid').innerHTML=showH?' · <a href="#" id="hidT">전체 목록으로</a>':(nh?` · <a href="#" id="hidT">지운 문서 ${nh}개 보기</a>`:'');
+  $('#cnt').textContent=`문서 ${list.length}`;
+  $('#rows').innerHTML=list.map(d=>{const n=store.forDoc(d.id),memo=n.filter(h=>h.note).length;
+    return `<a class="row" href="#d-${d.id}"><div class="l">${esc(d.updated)} 고침</div><div><strong>${esc(d.title)}</strong><small>약 ${Math.max(1,Math.round(d.chars/500))}분 · 출처 링크 ${d.links}개${n.length?` · 표시 ${n.length}${memo?` · 메모 ${memo}`:''}`:''}</small></div><button class="x" data-x="${d.id}">${showH?'되살리기':'지우기'}</button></a>`}).join('')||'<p class="empty" style="padding:28px 0">찾는 문서가 없습니다.</p>';
+}
+$('#q').addEventListener('input',renderLib);
+let undoT;
+$('#rows').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;e.preventDefault();e.stopPropagation();
+  const id=b.dataset.x,h=ls.get('rs-hidden',[]),was=h.includes(id);
+  ls.set('rs-hidden',was?h.filter(x=>x!==id):[...h,id]);renderLib();
+  const d=docs.find(x=>x.id===id);$('#undoT').textContent=(was?'되살림: ':'목록에서 지움: ')+(d?d.title.slice(0,30):'');$('#undo').classList.remove('hide');
+  $('#undoB').onclick=()=>{ls.set('rs-hidden',h);renderLib();$('#undo').classList.add('hide')};
+  clearTimeout(undoT);undoT=setTimeout(()=>$('#undo').classList.add('hide'),6000)});
+$('#hid').addEventListener('click',e=>{if(e.target.id!=='hidT')return;e.preventDefault();$('#lib').dataset.showHidden=$('#lib').dataset.showHidden==='1'?'':'1';renderLib()});
+
+/* ---------- 읽기 ---------- */
+async function openDoc(id){
+  const d=docs.find(x=>x.id===id);if(!d){location.hash='';return}
+  cur=d;$('#art').innerHTML='<p class="empty">불러오는 중…</p>';
+  if(!md[id]){try{md[id]=await getText('docs/'+id+'.md','docs/'+id+'.bin')}catch(e){$('#art').innerHTML='<p class="empty">문서를 불러오지 못했습니다.</p>';return}}
+  if(cur!==d)return;
+  renderArt();
+  const r=ls.get('rs-pos',{})[id];
+  if(pendingFocus){const f=pendingFocus;pendingFocus=null;setTimeout(()=>focusHl(f),50)}
+  else window.scrollTo(0,r?r*(document.body.scrollHeight-innerHeight):0);
+}
+/* 본문의 [13] 같은 출처 번호를 문서 끝 출처 표(| 13 | 제목 | … | https://… |)의 주소로 바로 잇는다 */
+function linkRefs(art){
+  const src={};
+  art.querySelectorAll('tr').forEach(tr=>{const c=tr.cells;if(!c||c.length<2)return;const n=c[0].textContent.trim();if(!/^\d+$/.test(n))return;
+    const a=tr.querySelector('a[href^="http"],a[href^="#d-"]');const m=a?[a.getAttribute('href')]:tr.textContent.match(/https?:\/\/[^\s|<>"]+/);if(m)src[n]={url:m[0].replace(/[).,]+$/,''),title:c[1].textContent.trim()}});
+  if(!Object.keys(src).length)return;
+  const w=document.createTreeWalker(art,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('a,code,pre')?NodeFilter.FILTER_REJECT:(/\[\d+\]/.test(n.data)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT)});
+  const nodes=[];let n;while(n=w.nextNode())nodes.push(n);
+  nodes.forEach(node=>{const parts=node.data.split(/(\[\d+\])/);if(parts.length<2)return;const f=document.createDocumentFragment();let hit=false;
+    parts.forEach(p=>{const m=p.match(/^\[(\d+)\]$/);if(m&&src[m[1]]){const a=document.createElement('a');a.href=src[m[1]].url;a.className='ref';a.title=src[m[1]].title;a.textContent=p;f.appendChild(a);hit=true}else if(p)f.appendChild(document.createTextNode(p))});
+    if(hit)node.replaceWith(f)});
+}
+function renderArt(){
+  const art=$('#art');art.innerHTML=DOMPurify.sanitize(marked.parse(md[cur.id],{gfm:true}));
+  art.querySelectorAll('table').forEach(t=>{const w=document.createElement('div');w.className='scroll';t.before(w);w.appendChild(t)});
+  linkRefs(art);
+  art.querySelectorAll('a[href^="http"]').forEach(a=>{a.target='_blank';a.rel='noopener noreferrer'});
+  let i=0;$('#toc').innerHTML=[...art.querySelectorAll('h2,h3')].filter(h=>!h.closest('.reply')).map(h=>{h.id='s-'+(++i);return `<a class="h" href="#" data-s="${h.id}" style="padding-left:${h.tagName==='H3'?14:0}px">${esc(h.textContent)}</a>`}).join('');
+  applyAll();placeReplies();renderMine();
+}
+$('#toc').addEventListener('click',e=>{const a=e.target.closest('a[data-s]');if(!a)return;e.preventDefault();document.getElementById(a.dataset.s)?.scrollIntoView({behavior:'smooth'});sideSet(false)});
+
+/* 답변: 메모한 글귀가 있는 문단 바로 밑에 붙인다 */
+function repliesFor(id){return replies.filter(r=>r.doc===id)}
+function placeReplies(){
+  const art=$('#art'),t=fullText(),mine=store.forDoc(cur.id),lost=[];
+  repliesFor(cur.id).forEach((r,k)=>{
+    const h=mine.find(x=>x.quote.trim()===r.quote.trim()||x.quote.includes(r.quote)||r.quote.includes(x.quote.trim()));
+    let i=h?locate(h,t):-1;if(i<0)i=t.indexOf(r.quote);
+    const box=document.createElement('details');box.className='reply';box.open=true;box.id='r-'+k;
+    box.innerHTML=`<summary><b>답변</b><span class="who">${esc(r.date)}</span><span class="tg"></span></summary>`+(h&&h.note?`<div class="mymemo">${esc(h.note)}</div>`:'')+`<div class="body">${DOMPurify.sanitize(marked.parse(r.md,{gfm:true}))}</div>`;
+    box.querySelectorAll('table').forEach(tb=>{const w=document.createElement('div');w.className='scroll';tb.before(w);w.appendChild(tb)});
+    box.querySelectorAll('a[href^="http"]').forEach(a=>{a.target='_blank';a.rel='noopener noreferrer'});
+    if(h)box.dataset.h=h.id;
+    if(i<0){lost.push(box);return}
+    let node=null;for(const [n,ns] of textNodes()){if(ns+n.data.length>i){node=n;break}}
+    const li=node&&node.parentElement.closest('li');
+    if(li&&art.contains(li)){li.append(box);return}
+    let blk=node;while(blk&&blk.parentNode!==art)blk=blk.parentNode;
+    if(!blk){lost.push(box);return}
+    while(blk.nextElementSibling&&blk.nextElementSibling.classList.contains('reply'))blk=blk.nextElementSibling;
+    blk.after(box)});
+  if(lost.length){const p=document.createElement('p');p.className='note';p.textContent='본문이 바뀌어 자리를 못 찾은 답변';art.append(p,...lost)}
+}
+/* 본문 글자 위치 ↔ 화면 */
+const inReply=n=>!!(n.parentElement&&n.parentElement.closest('.reply'));
+function textNodes(){const w=document.createTreeWalker($('#art'),NodeFilter.SHOW_TEXT,{acceptNode:n=>inReply(n)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});const out=[];let n,pos=0;while(n=w.nextNode()){out.push([n,pos]);pos+=n.data.length}return out}
+function fullText(){return textNodes().map(([n])=>n.data).join('')}
+function offsetAt(node,off){const r=document.createRange();r.setStart($('#art'),0);r.setEnd(node,off);let n=r.toString().length;
+  $('#art').querySelectorAll('.reply').forEach(x=>{const q=document.createRange();q.selectNodeContents(x);if(r.compareBoundaryPoints(Range.END_TO_END,q)>=0)n-=x.textContent.length});return n}
+const BAD=/^(TABLE|THEAD|TBODY|TR|UL|OL)$/;
+function wrap(s,e,h){
+  for(const [n,ns] of textNodes()){const ne=ns+n.data.length;if(ne<=s||ns>=e)continue;
+    if(BAD.test(n.parentNode.nodeName)||!n.data.trim())continue;
+    let t=n;const a=Math.max(s,ns)-ns,b=Math.min(e,ne)-ns;
+    if(a>0)t=t.splitText(a);if(b-a<t.data.length)t.splitText(b-a);
+    const m=document.createElement('mark');m.className=(h.color||'y')+(h.note?' memo':'');m.dataset.h=h.id;t.before(m);m.appendChild(t)}
+}
+function locate(h,text){
+  let best=-1,score=-1e9,i=text.indexOf(h.quote);
+  while(i>=0){let s=0;const pre=text.slice(Math.max(0,i-h.prefix.length),i),suf=text.substr(i+h.quote.length,h.suffix.length);
+    for(let k=1;k<=pre.length&&pre[pre.length-k]===h.prefix[h.prefix.length-k];k++)s++;
+    for(let k=0;k<suf.length&&suf[k]===h.suffix[k];k++)s++;
+    s-=Math.min(20,Math.abs(i-(h.start||0))/1000);
+    if(s>score){score=s;best=i}i=text.indexOf(h.quote,i+1)}
+  return best;
+}
+function applyAll(){for(const h of store.forDoc(cur.id).sort((a,b)=>(a.created||0)-(b.created||0))){const i=locate(h,fullText());if(i>=0)wrap(i,i+h.quote.length,h)}}
+function renderMine(){
+  const list=store.forDoc(cur.id),t=fullText();list.forEach(h=>{h._pos=locate(h,t)});list.sort((a,b)=>a._pos-b._pos);
+  $('#mine').innerHTML=list.map(h=>`<button class="hl ${esc(h.color)}" data-h="${esc(h.id)}"><q>${esc(h.quote)}</q>${h.note?`<span>${esc(h.note)}</span>`:''}${document.querySelector(`.reply[data-h="${CSS.escape(h.id)}"]`)?'<i>↳ 답변 있음</i>':''}${h._pos<0?'<em>본문이 바뀌어 위치를 못 찾음</em>':''}</button>`).join('')||'<p class="empty">글을 드래그하면 칠하거나 메모할 수 있어요.</p>';
+}
+$('#mine').addEventListener('click',e=>{const b=e.target.closest('.hl');if(!b)return;sideSet(false);focusHl(b.dataset.h)});
+function focusHl(id){const rb=document.querySelector(`.reply[data-h="${CSS.escape(id)}"]`);if(rb)rb.open=true;const m=document.querySelector(`mark[data-h="${CSS.escape(id)}"]`);if(m){m.scrollIntoView({block:'center',behavior:'smooth'});document.querySelectorAll('mark.flash').forEach(x=>x.classList.remove('flash'));m.classList.add('flash');setTimeout(()=>m.classList.remove('flash'),1600)}else{const h=store.items.get(id);if(h)openDlg(h)}}
+let rerenderT;
+function changed(){
+  if(!$('#lib').classList.contains('hide'))renderLib();
+  if(!$('#notes').classList.contains('hide'))renderNotes();
+  if(cur&&!$('#reader').classList.contains('hide')&&md[cur.id]){clearTimeout(rerenderT);rerenderT=setTimeout(()=>{const y=scrollY;renderArt();scrollTo(0,y)},30)}
+}
+
+/* 드래그 → 도구 */
+let selInfo=null;
+function onSel(){
+  const tool=$('#tool'),s=getSelection();
+  if(!s.rangeCount||s.isCollapsed||$('#reader').classList.contains('hide')){tool.classList.add('hide');selInfo=null;return}
+  const r=s.getRangeAt(0);if(!$('#art').contains(r.commonAncestorContainer)||[r.startContainer,r.endContainer].some(n=>(n.nodeType===1?n:n.parentElement).closest('.reply'))){tool.classList.add('hide');return}
+  const st=offsetAt(r.startContainer,r.startOffset),en=offsetAt(r.endContainer,r.endOffset);
+  const t=fullText(),quote=t.slice(st,en);if(!quote.trim()){tool.classList.add('hide');return}
+  selInfo={start:st,quote,prefix:t.slice(Math.max(0,st-40),st),suffix:t.slice(en,en+40)};
+  const b=r.getBoundingClientRect();tool.classList.remove('hide');
+  const w=tool.offsetWidth;let x=Math.min(innerWidth-w-8,Math.max(8,b.left+b.width/2-w/2)),y=b.top-tool.offsetHeight-10;if(y<80)y=b.bottom+10;
+  tool.style.left=x+'px';tool.style.top=y+'px';
+}
+let selT;document.addEventListener('selectionchange',()=>{clearTimeout(selT);selT=setTimeout(onSel,180)});
+$('#tool').addEventListener('mousedown',e=>e.preventDefault());
+$('#tool').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!selInfo)return;
+  const h={id:'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc:cur.id,color:b.dataset.c==='memo'?'y':b.dataset.c,note:'',created:Date.now(),...selInfo};
+  getSelection().removeAllRanges();$('#tool').classList.add('hide');
+  store.put(h);if(b.dataset.c==='memo')openDlg(h)});
+$('#art').addEventListener('click',e=>{const m=e.target.closest('mark');if(!m||!getSelection().isCollapsed)return;const h=store.items.get(m.dataset.h);if(h)openDlg(h)});
+
+/* 메모 창 */
+let dlgH=null,dlgC=null;
+function openDlg(h){dlgH=h;dlgC=h.color;$('#dq').textContent=h.quote;$('#dt').value=h.note||'';paintCols();$('#ov').classList.remove('hide');setTimeout(()=>$('#dt').focus(),30)}
+function paintCols(){$('#dcols').innerHTML=['y','g','p','b'].map(c=>`<button data-c="${c}" class="${c===dlgC?'on':''}" aria-label="색 바꾸기"><span class="sw" style="background:var(--h${c})"></span></button>`).join('')}
+$('#dcols').addEventListener('click',e=>{const b=e.target.closest('button');if(b){dlgC=b.dataset.c;paintCols()}});
+function closeDlg(){$('#ov').classList.add('hide');dlgH=null}
+$('#dNo').onclick=closeDlg;$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeDlg()});
+$('#dOk').onclick=()=>{if(!dlgH)return;const n=$('#dt').value.trim();if(n!==(dlgH.note||'')||dlgC!==dlgH.color){const {_lost,_pos,...h}=dlgH;store.put({...h,note:n,color:dlgC})}closeDlg()};
+$('#dDel').onclick=()=>{if(dlgH)store.del(dlgH.id);closeDlg()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDlg();$('#io').classList.add('hide');sideSet(false)}
+  if((e.metaKey||e.ctrlKey)&&e.key==='Enter'&&!$('#ov').classList.contains('hide'))$('#dOk').click()});
+
+/* 글자 크기, 진행 막대, 읽던 자리 */
+let fs=ls.get('rs-fs',17);const setFs=v=>{fs=Math.min(24,Math.max(14,v));document.documentElement.style.setProperty('--fs',fs+'px');ls.set('rs-fs',fs)};setFs(fs);
+$('#fsM').onclick=()=>setFs(fs-1);$('#fsP').onclick=()=>setFs(fs+1);
+const sideSet=o=>{$('#side').classList.toggle('open',o);$('#sideBg').classList.toggle('hide',!o)};
+$('#sideBtn').onclick=()=>sideSet(!$('#side').classList.contains('open'));$('#sideX').onclick=()=>sideSet(false);$('#sideBg').onclick=()=>sideSet(false);
+let posT;addEventListener('scroll',()=>{if($('#reader').classList.contains('hide')||!cur)return;const r=scrollY/Math.max(1,document.body.scrollHeight-innerHeight);$('#prog').style.width=(r*100)+'%';
+  clearTimeout(posT);posT=setTimeout(()=>{const p=ls.get('rs-pos',{});p[cur.id]=r;ls.set('rs-pos',p)},400)},{passive:true});
+
+/* 모든 메모 */
+function renderNotes(){
+  const by=docs.map(d=>[d,store.forDoc(d.id).sort((a,b)=>(a.start||0)-(b.start||0))]).filter(([,l])=>l.length);
+  $('#allNotes').innerHTML=by.map(([d,l])=>`<h2>${esc(d.title)}</h2>`+l.map(h=>`<button class="hl ${esc(h.color)}" data-d="${d.id}" data-h="${esc(h.id)}"><q>${esc(h.quote)}</q>${h.note?`<span>${esc(h.note)}</span>`:''}${repliesFor(d.id).some(r=>h.quote.includes(r.quote)||r.quote.includes(h.quote.trim()))?'<i>↳ 답변 있음</i>':''}</button>`).join('')).join('')||'<p class="empty" style="margin-top:40px">아직 표시나 메모가 없습니다. 문서를 열어 글을 드래그해 보세요.</p>';
+}
+$('#allNotes').addEventListener('click',e=>{const b=e.target.closest('.hl');if(!b)return;pendingFocus=b.dataset.h;location.hash='d-'+b.dataset.d});
+
+/* 메모 옮기기 */
+let ioMode='';
+function openIO(m){ioMode=m;$('#ioT').textContent=m==='ex'?'메모 내보내기 — 아래 글을 복사하세요':'메모 가져오기 — 내보낸 글을 붙여 넣으세요';
+  $('#ioX').value=m==='ex'?JSON.stringify({notes:[...store.items.values()].map(({_lost,_pos,...h})=>h),hidden:ls.get('rs-hidden',[])}):'';$('#ioOk').textContent=m==='ex'?'복사':'가져오기';$('#ioM').textContent='';$('#io').classList.remove('hide');$('#ioX').focus();if(m==='ex')$('#ioX').select()}
+$('#exBtn').onclick=()=>openIO('ex');$('#imBtn').onclick=()=>openIO('im');
+$('#ioNo').onclick=()=>$('#io').classList.add('hide');
+$('#ioOk').onclick=async()=>{
+  if(ioMode==='ex'){try{await navigator.clipboard.writeText($('#ioX').value);$('#ioM').textContent='복사했습니다'}catch(e){$('#ioX').select();$('#ioM').textContent='글을 직접 복사하세요(⌘C)'}return}
+  let arr;try{arr=JSON.parse($('#ioX').value)}catch(e){$('#ioM').textContent='형식이 맞지 않습니다';return}
+  if(arr&&!Array.isArray(arr)&&Array.isArray(arr.notes)){if(Array.isArray(arr.hidden))ls.set('rs-hidden',[...new Set([...ls.get('rs-hidden',[]),...arr.hidden.filter(x=>typeof x==='string')])]);arr=arr.notes}
+  if(!Array.isArray(arr)){$('#ioM').textContent='형식이 맞지 않습니다';return}
+  let n=0;for(const h of arr){if(!h||typeof h.id!=='string'||typeof h.doc!=='string'||typeof h.quote!=='string')continue;
+    const o=store.items.get(h.id);if(o&&(o.updated||0)>=(h.updated||0))continue;
+    await store.put({id:h.id,doc:h.doc,quote:h.quote,prefix:String(h.prefix||''),suffix:String(h.suffix||''),start:+h.start||0,color:['y','g','p','b'].includes(h.color)?h.color:'y',note:String(h.note||''),created:+h.created||Date.now()});n++}
+  $('#ioM').textContent=n+'개 가져왔습니다'};
+
+/* 화면 전환 */
+function route(){
+  const h=location.hash.slice(1);$('#tool').classList.add('hide');sideSet(false);
+  const rd=h.startsWith('d-');
+  $('#lib').classList.toggle('hide',!!h);$('#reader').classList.toggle('hide',!rd);$('#notes').classList.toggle('hide',h!=='notes');$('#rtools').classList.toggle('hide',!rd);$('#prog').style.width='0';
+  if(rd)openDoc(h.slice(2));else{cur=null;scrollTo(0,0);if(h==='notes')renderNotes();else renderLib()}
+}
+function boot(m){docs=m.docs;replies=m.replies||[];$('#app').classList.remove('hide');addEventListener('hashchange',route);route()}
+start().catch(()=>{document.body.insertAdjacentHTML('afterbegin','<p class="in empty" style="padding-top:40px">목록을 불러오지 못했습니다.</p>')});
+}
+</script>
+</body>
+</html>
